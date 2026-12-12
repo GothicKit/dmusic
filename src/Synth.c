@@ -172,7 +172,7 @@ static DmResult DmSynth_assignInstrumentChannels(DmSynth* slf, DmBand* band) {
 			continue;
 		}
 
-		uint32_t bank = (ins->patch & 0xFF00U) >> 8;
+		uint32_t bank = (ins->patch & DmDls_DRUM_KIT) ? 128 : (ins->patch & 0xFF00U) >> 8;
 		uint32_t patch = ins->patch & 0xFFU;
 
 		tsf_set_volume(fnt->syn, slf->volume);
