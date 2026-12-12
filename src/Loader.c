@@ -18,7 +18,7 @@ DmResult DmLoader_create(DmLoader** slf, DmLoaderOptions opt) {
 	new->reference_count = 1;
 	new->autodownload = opt& DmLoader_DOWNLOAD;
 
-	if (mtx_init(&new->lock, mtx_recursive) != thrd_success) {
+	if (mtx_init(&new->lock, mtx_plain | mtx_recursive) != thrd_success) {
 		Dm_free(new);
 		return DmResult_MUTEX_ERROR;
 	}
