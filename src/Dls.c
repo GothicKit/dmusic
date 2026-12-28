@@ -219,6 +219,11 @@ static size_t DmDls_decodeAdpcm(DmDlsWave const* slf, float* out, size_t len) {
 	    (uint32_t) (slf->block_align - 6 * slf->channels) * 2 /* two frames per channel from the header */;
 	uint32_t size = frames_per_block * block_count;
 
+	// The last block may be shorter than the others. Loops can end inside it.
+	uint32_t last_block_size = slf->pcm_size % slf->block_align;
+	uint32_t last_block_frames = last_block_size >= 7 ? (last_block_size - 6) * 2 : 0;
+	size += last_block_frames;
+
 	if (out == NULL || len == 0) {
 		return size;
 	}
@@ -227,11 +232,20 @@ static size_t DmDls_decodeAdpcm(DmDlsWave const* slf, float* out, size_t len) {
 	size_t offset = 0;
 	for (size_t i = 0; i < block_count; ++i) {
 		if (len < offset + frames_per_block) {
-			break;
+			return offset;
 		}
 
 		adpcm = DmDls_decodeAdpcmBlock(adpcm, out + offset, slf->block_align, slf->coefficient_table_0 , slf->coefficient_table_1);
 		offset += frames_per_block;
+	}
+
+	if (last_block_frames != 0 && len >= offset + last_block_frames) {
+		(void) DmDls_decodeAdpcmBlock(adpcm,
+		                              out + offset,
+		                              last_block_size,
+		                              slf->coefficient_table_0,
+		                              slf->coefficient_table_1);
+		offset += last_block_frames;
 	}
 
 	return offset;
