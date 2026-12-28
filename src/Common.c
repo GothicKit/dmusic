@@ -40,8 +40,8 @@ int32_t clamp_s32(int32_t val, int32_t min, int32_t max) {
 }
 
 int32_t Dm_randRange(int32_t range) {
-	uint32_t rnd = Dm_rand() % range;
-	return range - (int32_t) (rnd / 2);
+	int32_t rnd = (int32_t) (Dm_rand() % ((uint32_t) range + 1));
+	return rnd - range / 2;
 }
 
 DmCommandType Dm_embellishmentToCommand(DmEmbellishmentType embellishment) {
