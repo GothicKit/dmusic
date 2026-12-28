@@ -556,6 +556,7 @@ struct DmPerformance {
 	uint32_t sample_rate;
 	uint32_t variation;
 	uint32_t time;
+	double time_fraction;
 	uint8_t groove;
 	uint8_t groove_range;
 	double tempo;
@@ -614,16 +615,6 @@ DMINT uint32_t Dm_getMeasureLength(DmTimeSignature sig);
 DMINT double Dm_getTicksPerSecond(DmTimeSignature time_signature, double beats_per_minute);
 DMINT double Dm_getTicksPerSample(DmTimeSignature time_signature, double beats_per_minute, uint32_t sample_rate);
 DMINT uint32_t Dm_getTimeOffset(uint32_t grid_start, int32_t time_offset, DmTimeSignature sig);
-DMINT uint32_t Dm_getSampleCountForDuration(uint32_t duration,
-                                            DmTimeSignature time_signature,
-                                            double tempo,
-                                            uint32_t sample_rate,
-                                            uint8_t channels);
-DMINT uint32_t Dm_getDurationForSampleCount(uint32_t samples,
-                                            DmTimeSignature time_signature,
-                                            double tempo,
-                                            uint32_t sample_rate,
-                                            uint8_t channels);
 
 DMINT DmResult DmLoader_getStyle(DmLoader* slf, DmReference const* ref, DmStyle** sty);
 DMINT DmResult DmLoader_getDownloadableSound(DmLoader* slf, DmReference const* ref, DmDls** snd);

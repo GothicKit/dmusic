@@ -873,6 +873,16 @@ static void DmPerformance_handleMessage(DmPerformance* slf, DmMessage* msg) {
 	}
 }
 
+// Advance the time and keep the part of a tick which is left over, so rounding does not change the tempo.
+static void DmPerformance_advance(DmPerformance* slf, size_t frames) {
+	double ticks = Dm_getTicksPerSample(slf->time_signature, slf->tempo, slf->sample_rate) * (double) frames;
+	ticks += slf->time_fraction;
+
+	uint32_t whole = (uint32_t) ticks;
+	slf->time += whole;
+	slf->time_fraction = ticks - whole;
+}
+
 DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRenderOptions opts) {
 	if (slf == NULL || buf == NULL) {
 		return DmResult_INVALID_ARGUMENT;
@@ -912,25 +922,15 @@ DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRe
 		DmMessage msg;
 		DmMessage_copy(ok_ctrl ? &msg_ctrl : &msg_midi, &msg, -1);
 
-		uint32_t time_offset = (uint32_t) max_s32((int) msg.time - (int) slf->time, 0);
-		uint32_t offset_samples =
-		    Dm_getSampleCountForDuration(time_offset, slf->time_signature, slf->tempo, slf->sample_rate, channels);
+		// The next message happens at the first sample which is not before its time.
+		double time_offset = fmax((double) msg.time - (double) slf->time - slf->time_fraction, 0);
+		double ticks_per_sample = Dm_getTicksPerSample(slf->time_signature, slf->tempo, slf->sample_rate);
+		size_t offset_samples = (size_t) ceil(time_offset / ticks_per_sample) * channels;
 
 		if (offset_samples > len - sample) {
 			// The next message does not fall into this render call (i.e. it happens after the number of
 			// samples left to process)
 			break;
-		}
-
-		// Eliminate crackling when rendering stereo audio. This is required so that we always output the
-		// same number of samples for each channel.
-		if ((opts & DmRender_STEREO)) {
-			offset_samples += offset_samples % 2;
-			time_offset = Dm_getDurationForSampleCount(offset_samples,
-			                                           slf->time_signature,
-			                                           slf->tempo,
-			                                           slf->sample_rate,
-			                                           channels);
 		}
 
 		// Render the samples from now until the message occurs and advance the buffer pointer
@@ -941,7 +941,7 @@ DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRe
 		}
 
 		sample += offset_samples;
-		slf->time += time_offset;
+		DmPerformance_advance(slf, offset_samples / channels);
 
 		// Handle the next message
 		if (ok_ctrl) {
@@ -959,8 +959,7 @@ DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRe
 	// Render the remaining samples
 	uint32_t remaining_samples = (uint32_t) (len - sample);
 	(void) DmSynth_render(&slf->synth, buf, remaining_samples, opts);
-	slf->time +=
-	    Dm_getDurationForSampleCount(remaining_samples, slf->time_signature, slf->tempo, slf->sample_rate, channels);
+	DmPerformance_advance(slf, remaining_samples / channels);
 
 	return DmResult_SUCCESS;
 }
