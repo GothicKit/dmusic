@@ -319,6 +319,11 @@ static void DmSynth_insertModulators(SFModulatorList* mods, DmDlsArticulator* ar
 	}
 }
 
+// The name is optional in DLS files
+static void Dm_copyName(char* dst, char const* name) {
+	strncpy(dst, name == NULL ? "" : name, 19);
+}
+
 static DmResult
 Dm_createHydraSamplesForDls(DmDls* dls, float** pcm, int32_t* pcm_len, struct tsf_hydra_shdr** cfg, int32_t* cfg_len) {
 	// 1. Count the number of PCM samples actually required after decoding.
@@ -347,7 +352,7 @@ Dm_createHydraSamplesForDls(DmDls* dls, float** pcm, int32_t* pcm_len, struct ts
 	for (uint32_t i = 0; i < dls->wave_table_size; ++i) {
 		DmDlsWave* wav = &dls->wave_table[i];
 
-		strncpy(sample_headers[i].sampleName, wav->info.inam, 19);
+		Dm_copyName(sample_headers[i].sampleName, wav->info.inam);
 
 		sample_headers[i].start = (uint32_t) sample_offset;
 		sample_headers[i].startLoop = (uint32_t) sample_offset;
@@ -448,7 +453,7 @@ static DmResult Dm_createHydra(DmDls* dls, struct tsf_hydra* hydra, float** pcm,
 		DmDlsInstrument* ins = &dls->instruments[i];
 		uint32_t bank = ins->bank;
 
-		strncpy(hydra->phdrs[i].presetName, ins->info.inam, 19);
+		Dm_copyName(hydra->phdrs[i].presetName, ins->info.inam);
 		// NOTE: Drum kits always go into MIDI Bank 128
 		hydra->phdrs[i].bank = bank & DmDls_DRUM_KIT ? 128 : bank;
 		hydra->phdrs[i].preset = ins->patch;
@@ -464,7 +469,7 @@ static DmResult Dm_createHydra(DmDls* dls, struct tsf_hydra* hydra, float** pcm,
 		hydra->pgens[pgen_ndx].genAmount.wordAmount = i;
 		pgen_ndx++;
 
-		strncpy(hydra->insts[i].instName, ins->info.inam, 19);
+		Dm_copyName(hydra->insts[i].instName, ins->info.inam);
 		hydra->insts[i].instBagNdx = ibag_ndx;
 
 		for (size_t r = 0; r < ins->region_count; ++r) {
