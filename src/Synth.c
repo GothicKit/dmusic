@@ -176,6 +176,12 @@ static DmResult DmSynth_assignInstrumentChannels(DmSynth* slf, DmBand* band) {
 		}
 
 		DmSynthFont* fnt = DmSynth_getFont(slf, ins);
+		bool transposes = (ins->options & DmInstrument_VALID_TRANSPOSE) && ins->transpose != chan->transpose;
+		if (fnt != chan->font || transposes) {
+			// The pending note-off messages would no longer find the notes they belong to.
+			DmSynth_sendNoteOffAll(slf, ins->channel);
+		}
+
 		chan->font = fnt;
 		chan->channel = (int) ins->channel;
 
