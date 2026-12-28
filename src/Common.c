@@ -133,21 +133,3 @@ uint32_t Dm_getTimeOffset(uint32_t grid_start, int32_t time_offset, DmTimeSignat
 
 	return (uint32_t) time_offset + full_beat_length + partial_beat_length;
 }
-
-uint32_t Dm_getSampleCountForDuration(uint32_t duration,
-                                      DmTimeSignature time_signature,
-                                      double tempo,
-                                      uint32_t sample_rate,
-                                      uint8_t channels) {
-	double pulses_per_sample = Dm_getTicksPerSample(time_signature, tempo, sample_rate) / channels;
-	return (uint32_t) (duration / pulses_per_sample);
-}
-
-uint32_t Dm_getDurationForSampleCount(uint32_t samples,
-                                      DmTimeSignature time_signature,
-                                      double tempo,
-                                      uint32_t sample_rate,
-                                      uint8_t channels) {
-	double pulses_per_sample = Dm_getTicksPerSample(time_signature, tempo, sample_rate) / channels;
-	return (uint32_t) round(pulses_per_sample * samples);
-}
