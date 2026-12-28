@@ -36,6 +36,12 @@ void DmSynth_free(DmSynth* slf) {
 	DmSynthFontArray_free(&slf->fonts);
 }
 
+// Volume and expression scale each other, and DLS squares both: 40 * log10(127 / value) dB of attenuation.
+static void DmSynth_updateChannelVolume(DmSynthChannel* chan) {
+	float volume = chan->volume * chan->expression;
+	tsf_channel_set_volume(chan->font->syn, chan->channel, volume * volume);
+}
+
 void DmSynth_reset(DmSynth* slf) {
 	if (slf == NULL) {
 		return;
@@ -47,7 +53,9 @@ void DmSynth_reset(DmSynth* slf) {
 			continue;
 		}
 
-		tsf_channel_set_volume(chan->font->syn, chan->channel, chan->reset_volume);
+		chan->volume = chan->reset_volume;
+		chan->expression = chan->reset_expression;
+		DmSynth_updateChannelVolume(chan);
 		tsf_channel_set_pan(chan->font->syn, chan->channel, chan->reset_pan);
 		tsf_channel_set_pitchwheel(chan->font->syn, chan->channel, chan->reset_pitch);
 	}
@@ -158,7 +166,10 @@ static DmResult DmSynth_assignInstrumentChannels(DmSynth* slf, DmBand* band) {
 		// If this is the first time we're initializing the channel,
 		// set the reset fields to the default values.
 		if (chan->font == NULL) {
+			chan->volume = DmInt_VOLUME_MAX;
+			chan->expression = DmInt_VOLUME_MAX;
 			chan->reset_volume = DmInt_VOLUME_MAX;
+			chan->reset_expression = DmInt_VOLUME_MAX;
 			chan->reset_pan = DmInt_PAN_CENTER;
 			chan->reset_pitch = DmInt_PITCH_BEND_NEUTRAL;
 			chan->transpose = 0;
@@ -187,8 +198,9 @@ static DmResult DmSynth_assignInstrumentChannels(DmSynth* slf, DmBand* band) {
 
 		if (ins->options & DmInstrument_VALID_VOLUME) {
 			float vol = (float) ins->volume / (float) DmInt_MIDI_MAX;
-			tsf_channel_set_volume(fnt->syn, (int) ins->channel, vol);
+			chan->volume = vol;
 			chan->reset_volume = vol;
+			DmSynth_updateChannelVolume(chan);
 		}
 
 		if (ins->options & DmInstrument_VALID_TRANSPOSE) {
@@ -229,8 +241,12 @@ void DmSynth_sendControl(DmSynth* slf, uint32_t channel, uint8_t control, float 
 		return;
 	}
 
-	if (control == DmInt_MIDI_CC_VOLUME || control == DmInt_MIDI_CC_EXPRESSION) {
-		tsf_channel_set_volume(chan->font->syn, chan->channel, value);
+	if (control == DmInt_MIDI_CC_VOLUME) {
+		chan->volume = value;
+		DmSynth_updateChannelVolume(chan);
+	} else if (control == DmInt_MIDI_CC_EXPRESSION) {
+		chan->expression = value;
+		DmSynth_updateChannelVolume(chan);
 	} else if (control == DmInt_MIDI_CC_PAN) {
 		tsf_channel_set_pan(chan->font->syn, chan->channel, value);
 	} else {
@@ -248,8 +264,10 @@ void DmSynth_sendControlReset(DmSynth* slf, uint32_t channel, uint8_t control, f
 		return;
 	}
 
-	if (control == DmInt_MIDI_CC_VOLUME || control == DmInt_MIDI_CC_EXPRESSION) {
+	if (control == DmInt_MIDI_CC_VOLUME) {
 		chan->reset_volume = reset;
+	} else if (control == DmInt_MIDI_CC_EXPRESSION) {
+		chan->reset_expression = reset;
 	} else if (control == DmInt_MIDI_CC_PAN) {
 		chan->reset_pan = reset;
 	} else {

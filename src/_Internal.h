@@ -466,7 +466,11 @@ typedef struct DmSynthChannel {
 	int32_t channel;
 	int32_t transpose;
 
+	float volume;
+	float expression;
+
 	float reset_volume;
+	float reset_expression;
 	float reset_pan;
 	int reset_pitch;
 } DmSynthChannel;
