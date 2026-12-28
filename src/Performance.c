@@ -371,20 +371,20 @@ static DmResult DmPattern_generateNoteMessages(DmPart* part,
 			continue;
 		}
 
-		uint32_t offset = Dm_getTimeOffset(note.grid_start, note.time_offset, part->time_signature);
-
+		int32_t start = (int32_t) (time + Dm_getTimeOffset(note.grid_start, note.time_offset, part->time_signature));
 		if (note.time_range != 0) {
-			offset += Dm_randRange(note.time_range);
+			start += Dm_randRange((int32_t) note.time_range);
 		}
+		start = max_s32(start, 0);
 
-		uint32_t duration = note.duration;
+		int32_t duration = (int32_t) note.duration;
 		if (note.duration_range != 0) {
-			offset += Dm_randRange(note.duration_range);
+			duration = max_s32(duration + Dm_randRange((int32_t) note.duration_range), 1);
 		}
 
-		uint32_t velocity = note.velocity;
+		int32_t velocity = note.velocity;
 		if (note.velocity_range != 0) {
-			offset += Dm_randRange(note.velocity_range);
+			velocity = clamp_s32(velocity + Dm_randRange(note.velocity_range), 1, 127);
 		}
 
 		DmMessage msg;
@@ -396,7 +396,7 @@ static DmResult DmPattern_generateNoteMessages(DmPart* part,
 		msg.note.velocity = (uint8_t) velocity;
 		msg.note.channel = channel;
 
-		DmResult rv = DmMessageQueue_add(out, &msg, time + offset, DmQueueConflict_APPEND);
+		DmResult rv = DmMessageQueue_add(out, &msg, (uint32_t) start, DmQueueConflict_APPEND);
 		if (rv != DmResult_SUCCESS) {
 			return rv;
 		}
@@ -404,7 +404,7 @@ static DmResult DmPattern_generateNoteMessages(DmPart* part,
 		msg.note.on = false;
 		msg.note.note = (uint8_t) midi;
 
-		rv = DmMessageQueue_add(out, &msg, time + offset + duration, DmQueueConflict_APPEND);
+		rv = DmMessageQueue_add(out, &msg, (uint32_t) (start + duration), DmQueueConflict_APPEND);
 		if (rv != DmResult_SUCCESS) {
 			return rv;
 		}
@@ -667,7 +667,7 @@ static void DmPerformance_handleCommandMessage(DmPerformance* slf, DmMessage_Com
 		// Randomize the groove level
 		if (msg->groove_range != 0) {
 			int32_t new_groove = slf->groove + Dm_randRange(msg->groove_range);
-			slf->groove = clamp_s32(new_groove, 0, 100);
+			slf->groove = clamp_s32(new_groove, 1, 100);
 		}
 	} else if (msg->command == DmCommand_END_AND_INTRO) {
 		Dm_report(DmLogLevel_WARN, "DmPerformance: Command message with command %d not implemented", msg->command);
