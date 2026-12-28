@@ -411,6 +411,7 @@ typedef struct DmMessage_Note {
 	bool on;
 	uint8_t note;
 	uint8_t velocity;
+	uint32_t duration;
 	uint32_t channel;
 } DmMessage_Note;
 
@@ -630,6 +631,7 @@ DMINT DmResult DmMessageQueue_add(DmMessageQueue* slf, DmMessage* msg, uint32_t 
 DMINT bool DmMessageQueue_get(DmMessageQueue* slf, DmMessage* msg);
 DMINT void DmMessageQueue_pop(DmMessageQueue* slf);
 DMINT void DmMessageQueue_clear(DmMessageQueue* slf);
+DMINT void DmMessageQueue_clearExceptNoteOffs(DmMessageQueue* slf);
 
 DMINT DmResult DmBand_create(DmBand** slf);
 DMINT DmBand* DmBand_retain(DmBand* slf);

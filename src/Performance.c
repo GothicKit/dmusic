@@ -395,16 +395,9 @@ static DmResult DmPattern_generateNoteMessages(DmPart* part,
 		msg.note.note = (uint8_t) midi;
 		msg.note.velocity = (uint8_t) velocity;
 		msg.note.channel = channel;
+		msg.note.duration = (uint32_t) duration;
 
 		DmResult rv = DmMessageQueue_add(out, &msg, (uint32_t) start, DmQueueConflict_APPEND);
-		if (rv != DmResult_SUCCESS) {
-			return rv;
-		}
-
-		msg.note.on = false;
-		msg.note.note = (uint8_t) midi;
-
-		rv = DmMessageQueue_add(out, &msg, (uint32_t) (start + duration), DmQueueConflict_APPEND);
 		if (rv != DmResult_SUCCESS) {
 			return rv;
 		}
@@ -625,9 +618,8 @@ static DmResult DmPerformance_playPattern(DmPerformance* slf, DmPattern* pttn) {
 	          slf->time / Dm_getMeasureLength(slf->time_signature) + 1,
 	          pttn->length_measures);
 
-	// Stop any already playing pattern.
-	DmMessageQueue_clear(&slf->music_queue);
-	DmSynth_sendNoteOffEverything(&slf->synth);
+	// Stop any already playing pattern. Its sounding notes keep their full duration.
+	DmMessageQueue_clearExceptNoteOffs(&slf->music_queue);
 	DmSynth_reset(&slf->synth);
 
 	// Generate the new pattern's messages
@@ -833,6 +825,10 @@ static void DmPerformance_handleMessage(DmPerformance* slf, DmMessage* msg) {
 
 		if (msg->note.on) {
 			DmSynth_sendNoteOn(&slf->synth, msg->note.channel, msg->note.note, msg->note.velocity);
+
+			// Only notes which have started may have a note-off in the queue, since it outlives the pattern.
+			msg->note.on = false;
+			(void) DmMessageQueue_add(&slf->music_queue, msg, msg->time + msg->note.duration, DmQueueConflict_APPEND);
 		} else {
 			DmSynth_sendNoteOff(&slf->synth, msg->note.channel, msg->note.note);
 		}
