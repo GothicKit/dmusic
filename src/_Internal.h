@@ -536,6 +536,23 @@ typedef struct DmMessageQueue {
 	}* blocks;
 } DmMessageQueue;
 
+#define DmInt_REVERB_LINES 8
+
+/// \brief A feedback delay network which adds reverberation to rendered PCM.
+typedef struct DmReverb {
+	float dry;
+	float wet;
+
+	float* memory;
+	float* lines[DmInt_REVERB_LINES];
+	uint32_t length[DmInt_REVERB_LINES];
+	uint32_t position[DmInt_REVERB_LINES];
+
+	float feedback[DmInt_REVERB_LINES];
+	float damping[DmInt_REVERB_LINES];
+	float state[DmInt_REVERB_LINES];
+} DmReverb;
+
 struct DmPerformance {
 	_Atomic size_t reference_count;
 	mtx_t lock;
@@ -548,6 +565,7 @@ struct DmPerformance {
 	DmStyle* style;
 	DmBand* band;
 	DmSynth synth;
+	DmReverb reverb;
 
 	uint32_t sample_rate;
 	uint32_t variation;
@@ -678,6 +696,10 @@ DMINT void DmSynth_sendNoteOff(DmSynth* slf, uint32_t channel, uint8_t note);
 DMINT void DmSynth_sendNoteOffAll(DmSynth* slf, uint32_t channel);
 DMINT void DmSynth_sendNoteOffEverything(DmSynth* slf);
 DMINT size_t DmSynth_render(DmSynth* slf, void* buf, size_t len, DmRenderOptions fmt);
+
+DMINT DmResult DmReverb_set(DmReverb* slf, uint32_t rate, float mix, float time);
+DMINT void DmReverb_free(DmReverb* slf);
+DMINT void DmReverb_process(DmReverb* slf, void* buf, size_t len, DmRenderOptions opts);
 
 DMINT DmResult Dm_composeTransition(DmStyle* sty,
                                     DmBand* bnd,

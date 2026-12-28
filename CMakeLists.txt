@@ -34,6 +34,7 @@ list(APPEND _DM_SOURCE
         src/Memory.c
         src/Message.c
         src/Performance.c
+        src/Reverb.c
         src/Riff.c
         src/Rng.c
         src/Segment.c
