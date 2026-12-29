@@ -266,6 +266,10 @@ struct tsf_hydra_shdr { tsf_char20 sampleName; tsf_u32 start, end, startLoop, en
 #define TSF_RENDER_EFFECTSAMPLEBLOCK 64
 #endif
 
+// The shortest fade-in of a note in seconds, and the largest step of its level.
+#define TSF_MIN_ATTACK 0.001f
+#define TSF_MAX_ATTACKSTEP 0.1f
+
 // When using tsf_render_short, to do the conversion a buffer of a fixed size is
 // allocated on the stack. On low memory platforms this could be made smaller.
 // Increasing this above 512 should not have a significant impact on performance.
@@ -979,6 +983,8 @@ static void tsf_voice_envelope_nextsegment(struct tsf_voice_envelope* e, short a
 			/* fall through */
 		case TSF_SEGMENT_DELAY:
 			e->samplesUntilNextSegment = (int)(e->parameters.attack * outSampleRate);
+			// DirectMusic fades in every note, for at least a millisecond.
+			if (e->isAmpEnv && e->samplesUntilNextSegment < (int)(TSF_MIN_ATTACK * outSampleRate)) e->samplesUntilNextSegment = (int)(TSF_MIN_ATTACK * outSampleRate);
 			if (e->samplesUntilNextSegment > 0)
 			{
 				if (!e->isAmpEnv)
@@ -1211,7 +1217,9 @@ static void tsf_voice_render(tsf* f, struct tsf_voice* v, float* outputBuffer, i
 	while (numSamples)
 	{
 		float gainMono, gainLeft, gainRight;
-		int blockSamples = (numSamples > TSF_RENDER_EFFECTSAMPLEBLOCK ? TSF_RENDER_EFFECTSAMPLEBLOCK : numSamples);
+		int maxBlockSamples = (v->ampenv.segment == TSF_SEGMENT_ATTACK && v->ampenv.slope * TSF_RENDER_EFFECTSAMPLEBLOCK > TSF_MAX_ATTACKSTEP ? (int)(TSF_MAX_ATTACKSTEP / v->ampenv.slope) : TSF_RENDER_EFFECTSAMPLEBLOCK);
+		int blockSamples = (maxBlockSamples < 1 ? 1 : maxBlockSamples);
+		if (blockSamples > numSamples) blockSamples = numSamples;
 		numSamples -= blockSamples;
 
 		if (dynamicLowpass)
