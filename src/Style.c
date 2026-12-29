@@ -46,6 +46,7 @@ void DmStyle_release(DmStyle* slf) {
 	DmBandList_free(&slf->bands);
 	DmPartList_free(&slf->parts);
 	Dm_free(slf->backing_memory);
+	Dm_free(slf->file);
 	Dm_free(slf);
 }
 

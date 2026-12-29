@@ -321,6 +321,7 @@ DmArray_DEFINE(DmBandList, DmBand*);
 typedef struct DmStyle {
 	_Atomic size_t reference_count;
 	void* backing_memory;
+	char* file;
 
 	DmGuid guid;
 	DmUnfo info;
