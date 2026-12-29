@@ -212,7 +212,9 @@ DmResult DmLoader_getStyle(DmLoader* slf, DmReference const* ref, DmStyle** sty)
 	}
 
 	for (size_t i = 0; i < slf->style_cache.length; ++i) {
-		if (!DmGuid_equals(&ref->guid, &slf->style_cache.data[i]->guid)) {
+		// Some of Gothic II's styles are edited copies of another one and still have its GUID.
+		if (!DmGuid_equals(&ref->guid, &slf->style_cache.data[i]->guid) ||
+		    strcmp(ref->file, slf->style_cache.data[i]->file) != 0) {
 			continue;
 		}
 
@@ -245,6 +247,15 @@ DmResult DmLoader_getStyle(DmLoader* slf, DmReference const* ref, DmStyle** sty)
 		DmStyle_release(*sty);
 		return rv;
 	}
+
+	size_t file_size = strlen(ref->file) + 1;
+	(*sty)->file = Dm_alloc(file_size);
+	if ((*sty)->file == NULL) {
+		DmStyle_release(*sty);
+		return DmResult_MEMORY_EXHAUSTED;
+	}
+
+	memcpy((*sty)->file, ref->file, file_size);
 
 	// Add the new item to the cache
 	if (mtx_lock(&slf->lock) != thrd_success) {
