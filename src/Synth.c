@@ -373,6 +373,10 @@ void DmSynth_setVolume(DmSynth* slf, float vol) {
 
 size_t DmSynth_render(DmSynth* slf, void* buf, size_t len, DmRenderOptions fmt) {
 	int channels = (fmt & DmRender_STEREO) ? 2 : 1;
+	if (slf->fonts.length == 0) {
+		memset(buf, 0, fmt & DmRender_FLOAT ? len * 4 : len * 2);
+	}
+
 	for (size_t i = 0; i < slf->fonts.length; ++i) {
 		DmSynthFont* fnt = &slf->fonts.data[i];
 

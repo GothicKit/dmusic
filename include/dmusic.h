@@ -620,4 +620,20 @@ DMAPI DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t num
 /// \param vol The new volume to set (between 0 and 1).
 DMAPI void DmPerformance_setVolume(DmPerformance* slf, float vol);
 
+/// \brief Set the reverberation of a performance
+///
+/// These are the parameters `fReverbMix` and `fReverbTime` of DirectMusic's `DMUS_WAVES_REVERB_PARAMS`. The
+/// reverberation is disabled until this function is called.
+///
+/// \note This only affects the output created when calling #DmPerformance_renderPcm.
+/// \param slf[in] The performance to set the reverberation of.
+/// \param mix The share of the reverberation in the output in dB. `0` outputs only the reverberation.
+/// \param time The time the reverberation takes to decay by 60 dB in milliseconds. `0` disables it.
+///
+/// \return #DmResult_SUCCESS if the operation completed and an error code if it did not.
+/// \retval #DmResult_INVALID_ARGUMENT \p slf was `NULL`, or \p mix or \p time were out of range.
+/// \retval #DmResult_MEMORY_EXHAUSTED A dynamic memory allocation failed.
+/// \retval #DmResult_MUTEX_ERROR An error occurred while trying to lock an internal mutex.
+DMAPI DmResult DmPerformance_setReverb(DmPerformance* slf, float mix, float time);
+
 /// \}

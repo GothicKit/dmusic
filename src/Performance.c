@@ -83,6 +83,7 @@ void DmPerformance_release(DmPerformance* slf) {
 	DmStyle_release(slf->style);
 	DmBand_release(slf->band);
 	DmSynth_free(&slf->synth);
+	DmReverb_free(&slf->reverb);
 	Dm_free(slf);
 }
 
@@ -889,6 +890,7 @@ DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRe
 	}
 
 	uint8_t const channels = opts & DmRender_STEREO ? 2 : 1;
+	void* const output = buf;
 
 	DmMessage msg_ctrl;
 	DmMessage msg_midi;
@@ -957,6 +959,13 @@ DmResult DmPerformance_renderPcm(DmPerformance* slf, void* buf, size_t len, DmRe
 	(void) DmSynth_render(&slf->synth, buf, remaining_samples, opts);
 	DmPerformance_advance(slf, remaining_samples / channels);
 
+	if (mtx_lock(&slf->lock) != thrd_success) {
+		return DmResult_MUTEX_ERROR;
+	}
+
+	DmReverb_process(&slf->reverb, output, len, opts);
+	(void) mtx_unlock(&slf->lock);
+
 	return DmResult_SUCCESS;
 }
 
@@ -997,4 +1006,18 @@ void DmPerformance_setVolume(DmPerformance* slf, float vol) {
 	}
 
 	DmSynth_setVolume(&slf->synth, vol);
+}
+
+DmResult DmPerformance_setReverb(DmPerformance* slf, float mix, float time) {
+	if (slf == NULL) {
+		return DmResult_INVALID_ARGUMENT;
+	}
+
+	if (mtx_lock(&slf->lock) != thrd_success) {
+		return DmResult_MUTEX_ERROR;
+	}
+
+	DmResult rv = DmReverb_set(&slf->reverb, slf->sample_rate, mix, time);
+	(void) mtx_unlock(&slf->lock);
+	return rv;
 }
