@@ -4,7 +4,7 @@
 
 #include <math.h>
 
-// The lengths of the delay lines in milliseconds. They share no common period, so their echoes do not pile up.
+// The lengths of the delay lines in milliseconds. They are uneven, so their echoes do not pile up.
 static float const DmInt_REVERB_DELAYS[DmInt_REVERB_LINES] = {31.3f, 36.7f, 41.1f, 46.9f, 53.3f, 59.9f, 67.1f, 73.7f};
 
 // How much faster high frequencies decay, and how loud the reverberation is. Both match the decay and the level of
@@ -12,11 +12,8 @@ static float const DmInt_REVERB_DELAYS[DmInt_REVERB_LINES] = {31.3f, 36.7f, 41.1
 static float const DmInt_REVERB_DAMPING = 0.00234f;
 static float const DmInt_REVERB_GAIN = 0.157f;
 
-// The longest time DirectMusic accepts, in milliseconds.
-static float const DmInt_REVERB_TIME_MAX = 3000000.f;
-
 DmResult DmReverb_set(DmReverb* slf, uint32_t rate, float mix, float time) {
-	if (!(mix <= 0) || !(time >= 0 && time <= DmInt_REVERB_TIME_MAX)) {
+	if (!(mix <= 0) || !(time >= 0) || !isfinite(time)) {
 		return DmResult_INVALID_ARGUMENT;
 	}
 
