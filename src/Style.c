@@ -81,25 +81,21 @@ DmPart* DmStyle_findPart(DmStyle* slf, DmPartReference* pref) {
 }
 
 static uint32_t Dm_toEmbellishmentFlagset(DmCommandType cmd) {
-	uint32_t f = 0;
-
-	if (cmd & DmCommand_FILL) {
-		f |= 1;
+	switch (cmd) {
+	case DmCommand_GROOVE:
+		return 0;
+	case DmCommand_FILL:
+		return 1;
+	case DmCommand_BREAK:
+		return 2;
+	case DmCommand_INTRO:
+		return 4;
+	case DmCommand_END:
+	case DmCommand_END_AND_INTRO:
+		return 8;
 	}
 
-	if (cmd & DmCommand_INTRO) {
-		f |= 2;
-	}
-
-	if (cmd & DmCommand_BREAK) {
-		f |= 4;
-	}
-
-	if (cmd & DmCommand_END) {
-		f |= 8;
-	}
-
-	return f;
+	return 0;
 }
 
 // See: https://documentation.help/DirectMusic/howmusicvariesduringplayback.htm
@@ -141,6 +137,11 @@ DmPattern* DmStyle_getRandomPattern(DmStyle* slf, uint32_t groove, DmCommandType
 			found_one = true;
 		}
 	} while (found_one);
+
+	// DirectMusic plays any pattern of the style if it has none for the embellishment.
+	if (embellishment != 0) {
+		return &slf->patterns.data[Dm_rand() % (uint32_t) slf->patterns.length];
+	}
 
 	return NULL;
 }
