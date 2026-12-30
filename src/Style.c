@@ -138,6 +138,11 @@ DmPattern* DmStyle_getRandomPattern(DmStyle* slf, uint32_t groove, DmCommandType
 		}
 	} while (found_one);
 
+	// DirectMusic plays any pattern of the style if it has none for the embellishment.
+	if (embellishment != 0) {
+		return &slf->patterns.data[Dm_rand() % (uint32_t) slf->patterns.length];
+	}
+
 	return NULL;
 }
 
