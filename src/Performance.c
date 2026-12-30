@@ -615,7 +615,7 @@ static DmResult DmPerformance_playPattern(DmPerformance* slf, DmPattern* pttn) {
 	Dm_report(DmLogLevel_INFO,
 	          "DmPerformance: Playing pattern '%s' (measure %d, length %d)",
 	          pttn->info.unam,
-	          slf->time / Dm_getMeasureLength(slf->time_signature) + 1,
+	          (slf->time - slf->segment_start) / Dm_getMeasureLength(slf->time_signature) + 1,
 	          pttn->length_measures);
 
 	// Stop any already playing pattern. Its sounding notes keep their full duration.
@@ -676,12 +676,17 @@ static void DmPerformance_handleCommandMessage(DmPerformance* slf, DmMessage_Com
 
 static void DmPerformance_handleSegmentMessage(DmPerformance* slf, DmMessage_SegmentChange* msg) {
 	DmSegment* sgt = msg->segment;
+	bool finished = slf->segment != NULL && slf->time - slf->segment_start >= slf->segment->length;
 	DmSegment_release(slf->segment);
 
-	// Get rid of the currently playing segment.
+	// Get rid of the currently playing segment. If it has reached its end, its sounding notes keep their full duration.
 	DmMessageQueue_clear(&slf->control_queue);
-	DmMessageQueue_clear(&slf->music_queue);
-	DmSynth_sendNoteOffEverything(&slf->synth);
+	if (sgt != NULL && finished) {
+		DmMessageQueue_clearExceptNoteOffs(&slf->music_queue);
+	} else {
+		DmMessageQueue_clear(&slf->music_queue);
+		DmSynth_sendNoteOffEverything(&slf->synth);
+	}
 
 	// If a `NULL`-segment is provided, simply stop the playing segment!
 	if (sgt == NULL) {
@@ -700,9 +705,6 @@ static void DmPerformance_handleSegmentMessage(DmPerformance* slf, DmMessage_Seg
 	          msg->segment->info.unam,
 	          msg->loop + 1,
 	          msg->segment->repeats);
-
-	// Reset the time to combat drift
-	slf->time = 0;
 
 	// Import all the new segment's messages
 	// NOTE: If we have a different `play_start` or `loop_start`, we need to discard messages
@@ -739,7 +741,7 @@ static void DmPerformance_handleSegmentMessage(DmPerformance* slf, DmMessage_Seg
 	cmd.time = 0;
 	cmd.command.command = DmCommand_GROOVE;
 	cmd.command.groove_level = 1;
-	DmMessageQueue_add(&slf->control_queue, &cmd, 0, DmQueueConflict_KEEP);
+	DmMessageQueue_add(&slf->control_queue, &cmd, slf->time, DmQueueConflict_KEEP);
 
 	slf->segment = DmSegment_retain(sgt);
 	slf->segment_start = slf->time;

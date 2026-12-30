@@ -51,6 +51,7 @@ DmResult Dm_composeTransition(DmStyle* sty,
 
 		msg.type = DmMessage_CHORD;
 		msg.chord = *chord;
+		msg.time = 0; // the chord carries the time at which it was played
 		rv = DmMessageList_add(&trans->messages, msg);
 		if (rv != DmResult_SUCCESS) {
 			return rv;
